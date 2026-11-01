@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:windows-switcher}",
+            "name": "Debug Paneshift",
+            "target": "Paneshift",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug Paneshift"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:windows-switcher}",
+            "name": "Release Paneshift",
+            "target": "Paneshift",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release Paneshift"
+        }
+    ]
+}

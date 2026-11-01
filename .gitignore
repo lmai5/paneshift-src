@@ -1,0 +1,5 @@
+.build/
+build/
+Paneshift.xcodeproj/
+public/
+.DS_Store
