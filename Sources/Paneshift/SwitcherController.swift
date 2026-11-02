@@ -20,6 +20,7 @@ final class SwitcherController {
     private var delayElapsed = false
     private var initialIDs: [CGWindowID] = []
     private var capturedThisSession: Set<CGWindowID> = []
+    private var sessionStarted = Date()
 
     private struct CachedThumbnail {
         let image: NSImage
@@ -44,6 +45,7 @@ final class SwitcherController {
     func start(reverse: Bool) {
         hide()
         let started = Date()
+        sessionStarted = started
         // The Desktop tile comes last, like Windows.
         windows = WindowList.current() + [WindowInfo.desktop]
         Benchmark.log("Switcher: listed \(windows.count) windows in \(Self.ms(since: started)) ms")
@@ -258,7 +260,8 @@ final class SwitcherController {
         }
         panel.show(windows, selected: selected, thumbnails: panelThumbnails(), on: screen)
         self.panel = panel
-        Benchmark.log("Switcher: built panel in \(Self.ms(since: started)) ms")
+        Benchmark.log("Switcher: built panel in \(Self.ms(since: started)) ms, shown \(Self.ms(since: sessionStarted)) ms after ⌘Tab"
+            + (!capturing ? "" : hasCachedThumbnails ? " (cached previews)" : " (gave up waiting for previews)"))
     }
 
     private func schedule(after delay: TimeInterval, _ block: @escaping () -> Void) {

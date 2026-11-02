@@ -23,8 +23,11 @@ enum WindowList {
         let zOrder = onScreenZOrder()
         // Menu-bar ("accessory") apps count too: their setup and settings windows are real windows.
         // The subrole filter below skips their menus and popovers.
+        // Helper processes such as Safari Web Content are .xpc bundles: they have no windows and
+        // don't answer Accessibility, so asking them costs the full timeout.
         let apps = NSWorkspace.shared.runningApplications.filter {
             $0.activationPolicy != .prohibited && $0.processIdentifier != getpid() && !$0.isTerminated
+                && $0.bundleURL?.pathExtension == "app"
         }
 
         // Each app answers Accessibility queries on its own thread, so ask them in parallel.
@@ -87,6 +90,8 @@ enum WindowList {
         guard let elements: [AXUIElement] = axApp.value(kAXWindowsAttribute) else { return [] }
 
         return elements.compactMap { element in
+            // The timeout is per element: window elements otherwise wait the system default of several seconds.
+            AXUIElementSetMessagingTimeout(element, 0.2)
             // One round trip per window instead of one per attribute.
             var values: CFArray?
             guard AXUIElementCopyMultipleAttributeValues(element, windowAttributes, AXCopyMultipleAttributeOptions(), &values) == .success,
