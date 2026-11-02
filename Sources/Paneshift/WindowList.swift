@@ -47,13 +47,23 @@ enum WindowList {
         let allWindows = allWindowInfo()
         let windowless = apps
             .filter { $0.activationPolicy == .regular && !withWindows.contains($0.processIdentifier) }
-            .map { app in
-                let state = hasWindowsOnAnyDesktop(app, in: allWindows) ? "On another desktop" : "No open windows"
-                return WindowInfo(id: 0x8000_0000 | UInt32(app.processIdentifier),
-                                  element: AXUIElementCreateApplication(app.processIdentifier), app: app,
-                                  title: "\(app.localizedName ?? "App") – \(state)", isMinimized: false, isAppOnly: true)
-            }
+            .map { appOnly($0, in: allWindows) }
         return listed + windowless
+    }
+
+    /// The tile for a running app with no window here. `closing` is a window that is on its way out
+    /// and may still be listed for a moment.
+    static func appOnly(_ app: NSRunningApplication, in all: [[String: Any]]? = nil, closing: CGWindowID? = nil) -> WindowInfo {
+        let others = (all ?? allWindowInfo()).filter { $0[kCGWindowNumber as String] as? CGWindowID != closing }
+        let state = hasWindowsOnAnyDesktop(app, in: others) ? "On another desktop" : "No open windows"
+        return WindowInfo(id: 0x8000_0000 | UInt32(app.processIdentifier),
+                          element: AXUIElementCreateApplication(app.processIdentifier), app: app,
+                          title: "\(app.localizedName ?? "App") – \(state)", isMinimized: false, isAppOnly: true)
+    }
+
+    /// Finder can't really quit: macOS relaunches it at once.
+    static func canQuit(_ app: NSRunningApplication) -> Bool {
+        app.bundleIdentifier != "com.apple.finder"
     }
 
     /// macOS's own Show Desktop: windows move aside, and doing it again brings them back.
@@ -61,15 +71,11 @@ enum WindowList {
         _ = CoreDockSendNotification("com.apple.showdesktop.awake" as CFString, 0)
     }
 
-    /// Activates an app the way clicking its Dock icon does, which usually opens a window.
-    /// Finder is the exception: reopening it brings back a window, so it is only brought forward, like ⌘Tab does.
+    /// Brings a windowless app forward without opening a window, like ⌘Tab does.
+    /// No "all windows" option: that makes some apps (e.g. Finder) reopen a window.
     static func open(_ app: NSRunningApplication) {
-        if app.bundleIdentifier == "com.apple.finder" {
-            app.activate()
-            return
-        }
-        guard let url = app.bundleURL else { return }
-        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        if app.isHidden { app.unhide() }
+        app.activate()
     }
 
     private static let windowAttributes = [kAXSubroleAttribute, kAXTitleAttribute, kAXMinimizedAttribute] as CFArray
@@ -97,27 +103,9 @@ enum WindowList {
     /// Presses the window's close button. Returns false if it has none (e.g. some minimized or dialog windows).
     static func close(_ window: WindowInfo) -> Bool {
         guard let button: AXUIElement = window.element.value(kAXCloseButtonAttribute) else { return false }
-        return AXUIElementPerformAction(button, kAXPressAction as CFString) == .success
-    }
-
-    /// After the switcher closes an app's last window, quits the app once it really has none left:
-    /// none on any desktop and none minimized. Gives up if a window stays (e.g. a "Save changes?" prompt).
-    static func quitWhenWindowless(_ app: NSRunningApplication, attempt: Int = 0) {
-        let delays: [TimeInterval] = [0.4, 0.8, 1.5]
-        // Menu-bar apps are meant to keep running without windows, and Finder can't quit.
-        guard attempt < delays.count, app.activationPolicy == .regular, app.bundleIdentifier != "com.apple.finder" else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + delays[attempt]) {
-            guard !app.isTerminated else { return }
-            if hasWindows(app) {
-                quitWhenWindowless(app, attempt: attempt + 1)
-            } else {
-                app.terminate()
-            }
-        }
-    }
-
-    private static func hasWindows(_ app: NSRunningApplication) -> Bool {
-        !windows(of: app).isEmpty || hasWindowsOnAnyDesktop(app, in: allWindowInfo())
+        // Apps that quit with their last window (e.g. Photos) exit before answering, which reports "cannot complete".
+        let result = AXUIElementPerformAction(button, kAXPressAction as CFString)
+        return result == .success || result == .cannotComplete
     }
 
     private static func allWindowInfo() -> [[String: Any]] {

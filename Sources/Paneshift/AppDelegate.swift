@@ -5,7 +5,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private enum Keys {
         static let enabled = "enabled"
         static let thumbnails = "showThumbnails"
-        static let quitWithLastWindow = "quitAppsWithLastWindow"
     }
 
     private let defaults = UserDefaults.standard
@@ -17,7 +16,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let enabledItem = NSMenuItem(title: "Enable Paneshift", action: #selector(AppDelegate.toggleEnabled), keyEquivalent: "")
     private let setupItem = NSMenuItem(title: "Set Up Permissions…", action: #selector(AppDelegate.showSetup), keyEquivalent: "")
     private let thumbnailsItem = NSMenuItem(title: "Show Window Previews", action: #selector(AppDelegate.toggleThumbnails), keyEquivalent: "")
-    private let quitWithLastWindowItem = NSMenuItem(title: "Quit App When Its Last Window Closes", action: #selector(AppDelegate.toggleQuitWithLastWindow), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Launch at Login", action: #selector(AppDelegate.toggleLaunchAtLogin), keyEquivalent: "")
     private let licenseItem = NSMenuItem(title: "License…", action: #selector(AppDelegate.showLicense), keyEquivalent: "")
 
@@ -27,9 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var signalSources: [DispatchSourceSignal] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        defaults.register(defaults: [Keys.enabled: true, Keys.thumbnails: true, Keys.quitWithLastWindow: true])
+        defaults.register(defaults: [Keys.enabled: true, Keys.thumbnails: true])
         switcher.showThumbnails = defaults.bool(forKey: Keys.thumbnails)
-        switcher.quitAppsWithLastWindow = defaults.bool(forKey: Keys.quitWithLastWindow)
 
         monitor.onStart = { [unowned self] reverse in
             // The trial can run out while the app is running.
@@ -102,13 +99,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleThumbnails() {
         setThumbnails(!defaults.bool(forKey: Keys.thumbnails))
         if switcher.showThumbnails && !Thumbnails.hasPermission { showSetup() }
-    }
-
-    @objc private func toggleQuitWithLastWindow() {
-        let quit = !defaults.bool(forKey: Keys.quitWithLastWindow)
-        defaults.set(quit, forKey: Keys.quitWithLastWindow)
-        switcher.quitAppsWithLastWindow = quit
-        updateMenu()
     }
 
     private func setThumbnails(_ show: Bool) {
@@ -187,7 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(enabledItem)
         menu.addItem(.separator())
-        for item in [setupItem, thumbnailsItem, quitWithLastWindowItem] {
+        for item in [setupItem, thumbnailsItem] {
             item.target = self
             menu.addItem(item)
         }
@@ -209,7 +199,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setupItem.isHidden = !needsSetup
         enabledItem.state = defaults.bool(forKey: Keys.enabled) ? .on : .off
         thumbnailsItem.state = defaults.bool(forKey: Keys.thumbnails) ? .on : .off
-        quitWithLastWindowItem.state = defaults.bool(forKey: Keys.quitWithLastWindow) ? .on : .off
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         switch licensing.state {
         case .licensed: licenseItem.title = "License…"

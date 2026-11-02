@@ -222,7 +222,7 @@ private final class ItemView: NSView {
         // ✕ at the end of the title row, shown on the selected (= hovered) tile like Windows.
         closeBadge.setFrameOrigin(NSPoint(x: size.width - padding - closeSize, y: headerY))
         closeBadge.isHidden = true
-        canClose = !window.isDesktop
+        canClose = !window.isDesktop && !(window.isAppOnly && !WindowList.canQuit(window.app))
         closeBadge.onClick = { [weak self] in self?.onClose?() }
         if window.isAppOnly { closeBadge.toolTip = "Quit App (Q)" }
         addSubview(closeBadge)

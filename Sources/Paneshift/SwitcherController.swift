@@ -8,8 +8,6 @@ final class SwitcherController {
     }
     /// Called when a mouse click picks a window, so the hotkey session can be ended.
     var onMouseCommit: (() -> Void)?
-    /// Windows-style: closing an app's last window from the switcher also quits the app.
-    var quitAppsWithLastWindow = true
 
     private var windows: [WindowInfo] = []
     private var selected = 0
@@ -111,7 +109,7 @@ final class SwitcherController {
     }
 
     private func quitApp(at index: Int) {
-        guard windows.indices.contains(index), !windows[index].isDesktop else { return NSSound.beep() }
+        guard windows.indices.contains(index), !windows[index].isDesktop, WindowList.canQuit(windows[index].app) else { return NSSound.beep() }
         let app = windows[index].app
         guard app.terminate() else { return NSSound.beep() }
         let removed = windows.filter { $0.app.processIdentifier == app.processIdentifier }
@@ -126,6 +124,7 @@ final class SwitcherController {
     }
 
     /// Closes a window and keeps the switcher open on the remaining ones, like Windows.
+    /// An app's last window becomes its windowless tile; the app keeps running.
     /// A window with unsaved changes may stay open behind its save prompt; it reappears next time.
     private func close(at index: Int) {
         guard windows.indices.contains(index) else { return }
@@ -134,10 +133,12 @@ final class SwitcherController {
         // A windowless app's ✕ quits it.
         if window.isAppOnly { return quitApp(at: index) }
         guard WindowList.close(window) else { return NSSound.beep() }
-        windows.remove(at: index)
         removeFromCache(window.id)
-        if quitAppsWithLastWindow && !windows.contains(where: { $0.app.processIdentifier == window.app.processIdentifier }) {
-            WindowList.quitWhenWindowless(window.app)
+        if window.app.activationPolicy == .regular,
+           !windows.contains(where: { $0.id != window.id && $0.app.processIdentifier == window.app.processIdentifier }) {
+            windows[index] = WindowList.appOnly(window.app, closing: window.id)
+        } else {
+            windows.remove(at: index)
         }
         guard !windows.isEmpty else { return hide() }
         selected = min(index, windows.count - 1)
