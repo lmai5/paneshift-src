@@ -49,3 +49,6 @@ rebuilds. Without one it signs ad-hoc, and macOS drops the grants on every rebui
   in batches of 12 starting from the selection.
 - Cmd+Tab is captured with a `CGEventTap`; the native switcher is disabled via the private
   `CGSSetSymbolicHotKeyEnabled` while the feature is on.
+
+## License
+MIT, see [LICENSE](LICENSE). Downloads, website and release notes: https://github.com/lmai5/paneshift (https://lmai5.github.io/paneshift/).

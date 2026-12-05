@@ -2,7 +2,7 @@
 # Day-to-day builds use SwiftPM via `./build.sh`.
 name: Paneshift
 options:
-  bundleIdPrefix: com.laimai
+  bundleIdPrefix: com.lmai5
   deploymentTarget:
     macOS: "14.0"
 settings:
