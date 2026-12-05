@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         buildMenu()
         restoreNativeSwitcherOnSignals()
+        CmdTabWatchdog.launch()
         Benchmark.install(switcher: switcher)
         applyEnabled()
         if !licensing.isUsable {

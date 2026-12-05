@@ -199,12 +199,10 @@ enum Thumbnails {
                             config.showsCursor = false
                             config.ignoreShadowsSingleWindow = true
                             let filter = SCContentFilter(desktopIndependentWindow: window)
-                            do {
-                                return (id, try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config))
-                            } catch {
-                                NSLog("Thumbnails: capturing window \(id) failed: \(error)")
+                            guard let image = await captureImage(filter, config) else {
                                 return nil
                             }
+                            return (id, image)
                         }
                     }
                     var images: [CGWindowID: CGImage] = [:]
@@ -212,6 +210,18 @@ enum Thumbnails {
                     return images
                 }
                 await handler(images)
+            }
+        }
+    }
+
+    /// Calls the completion-handler form of `captureImage` directly. ScreenCaptureKit sometimes
+    /// reports neither an image nor an error (e.g. a window that closed or went off-screen mid-capture);
+    /// Swift's generated `async throws` bridge force-unwraps the image in that case and crashes the app.
+    private static func captureImage(_ filter: SCContentFilter, _ config: SCStreamConfiguration) async -> CGImage? {
+        await withCheckedContinuation { continuation in
+            SCScreenshotManager.captureImage(contentFilter: filter, configuration: config) { image, error in
+                if let error { NSLog("Thumbnails: capture failed: \(error)") }
+                continuation.resume(returning: image)
             }
         }
     }
