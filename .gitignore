@@ -3,3 +3,4 @@ build/
 Paneshift.xcodeproj/
 public/
 .DS_Store
+.claude/settings.local.json
