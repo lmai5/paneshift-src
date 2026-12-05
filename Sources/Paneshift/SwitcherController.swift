@@ -12,7 +12,9 @@ final class SwitcherController {
     private var windows: [WindowInfo] = []
     private var selected = 0
     private var screen: NSScreen?
+    /// Built during the show delay, then ordered front when it ends.
     private var panel: SwitcherPanel?
+    private var presented = false
     private var pendingWork: [DispatchWorkItem] = []
     private var scrollCapture: DispatchWorkItem?
     private var generation = 0
@@ -67,12 +69,15 @@ final class SwitcherController {
         initialIDs = page.map(\.id)
         captureThumbnails(for: initialIDs, initial: true)
 
-        schedule(after: showDelay) { [weak self] in
+        // Delays count from the key press, not from when listing finished.
+        let elapsed = Date().timeIntervalSince(started)
+        schedule(after: 0) { [weak self] in self?.buildPanel() }
+        schedule(after: showDelay - elapsed) { [weak self] in
             guard let self else { return }
             delayElapsed = true
             if !capturing || hasCachedThumbnails { present() }
         }
-        schedule(after: maxThumbnailWait) { [weak self] in self?.present() }
+        schedule(after: maxThumbnailWait - elapsed) { [weak self] in self?.present() }
     }
 
     func step(reverse: Bool) {
@@ -120,9 +125,7 @@ final class SwitcherController {
         windows.removeAll { $0.app.processIdentifier == app.processIdentifier }
         guard !windows.isEmpty else { return hide() }
         selected = min(firstRemoved, windows.count - 1)
-        if let panel, let screen {
-            panel.show(windows, selected: selected, thumbnails: panelThumbnails(), on: screen)
-        }
+        rebuildPanel()
     }
 
     /// Closes a window and keeps the switcher open on the remaining ones, like Windows.
@@ -144,9 +147,13 @@ final class SwitcherController {
         }
         guard !windows.isEmpty else { return hide() }
         selected = min(index, windows.count - 1)
-        if let panel, let screen {
-            panel.show(windows, selected: selected, thumbnails: panelThumbnails(), on: screen)
-        }
+        rebuildPanel()
+    }
+
+    /// Re-lays out the tiles after the list changed; the panel stays hidden if it hasn't been shown yet.
+    private func rebuildPanel() {
+        guard let panel, let screen else { return }
+        panel.build(windows, selected: selected, thumbnails: panelThumbnails(), on: screen)
     }
 
     private var hasCachedThumbnails: Bool {
@@ -235,6 +242,16 @@ final class SwitcherController {
     }
 
     private func present() {
+        guard !presented else { return }
+        buildPanel()
+        guard let panel else { return }
+        panel.orderFrontRegardless()
+        presented = true
+        Benchmark.log("Switcher: shown \(Self.ms(since: sessionStarted)) ms after ⌘Tab"
+            + (!capturing ? "" : hasCachedThumbnails ? " (cached previews)" : " (gave up waiting for previews)"))
+    }
+
+    private func buildPanel() {
         guard panel == nil, !windows.isEmpty, let screen else { return }
         let started = Date()
         let panel = SwitcherPanel()
@@ -258,10 +275,9 @@ final class SwitcherController {
             scrollCapture = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
         }
-        panel.show(windows, selected: selected, thumbnails: panelThumbnails(), on: screen)
+        panel.build(windows, selected: selected, thumbnails: panelThumbnails(), on: screen)
         self.panel = panel
-        Benchmark.log("Switcher: built panel in \(Self.ms(since: started)) ms, shown \(Self.ms(since: sessionStarted)) ms after ⌘Tab"
-            + (!capturing ? "" : hasCachedThumbnails ? " (cached previews)" : " (gave up waiting for previews)"))
+        Benchmark.log("Switcher: built panel in \(Self.ms(since: started)) ms")
     }
 
     private func schedule(after delay: TimeInterval, _ block: @escaping () -> Void) {
@@ -286,6 +302,7 @@ final class SwitcherController {
         capturedThisSession = []
         panel?.orderOut(nil)
         panel = nil
+        presented = false
         windows = []
         screen = nil
     }

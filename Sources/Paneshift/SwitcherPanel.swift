@@ -71,6 +71,12 @@ final class SwitcherPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 
     func show(_ windows: [WindowInfo], selected: Int, thumbnails: [CGWindowID: NSImage], on screen: NSScreen) {
+        build(windows, selected: selected, thumbnails: thumbnails, on: screen)
+        orderFrontRegardless()
+    }
+
+    /// Lays out the tiles without showing the panel, so it can be built while the show delay runs.
+    func build(_ windows: [WindowInfo], selected: Int, thumbnails: [CGWindowID: NSImage], on screen: NSScreen) {
         let layout = Self.layout(count: windows.count, on: screen)
         let item = layout.itemSize, spacing = Self.spacing, margin = Self.margin
         let width = CGFloat(layout.columns) * (item.width + spacing) - spacing + margin * 2
@@ -120,7 +126,6 @@ final class SwitcherPanel: NSPanel {
         scrollView.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled),
                                                name: NSView.boundsDidChangeNotification, object: scrollView.contentView)
-        orderFrontRegardless()
     }
 
     func select(_ index: Int) {
