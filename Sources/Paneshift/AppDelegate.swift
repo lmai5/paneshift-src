@@ -10,17 +10,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let defaults = UserDefaults.standard
     private let monitor = HotkeyMonitor()
     private let switcher = SwitcherController()
-    private let licensing = Licensing()
+    /// The website's support section holds the donation link, so it can change without an app update.
+    private static let supportURL = URL(string: "https://lmai5.github.io/paneshift/#support")!
 
     private var statusItem: NSStatusItem!
     private let enabledItem = NSMenuItem(title: "Enable Paneshift", action: #selector(AppDelegate.toggleEnabled), keyEquivalent: "")
     private let setupItem = NSMenuItem(title: "Set Up Permissions…", action: #selector(AppDelegate.showSetup), keyEquivalent: "")
     private let thumbnailsItem = NSMenuItem(title: "Show Window Previews", action: #selector(AppDelegate.toggleThumbnails), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Launch at Login", action: #selector(AppDelegate.toggleLaunchAtLogin), keyEquivalent: "")
-    private let licenseItem = NSMenuItem(title: "License…", action: #selector(AppDelegate.showLicense), keyEquivalent: "")
+    private let supportItem = NSMenuItem(title: "Support Paneshift…", action: #selector(AppDelegate.openSupport), keyEquivalent: "")
 
     private var setupWindow: SetupWindowController?
-    private var licenseWindow: LicenseWindowController?
     private var permissionTimer: Timer?
     private var signalSources: [DispatchSourceSignal] = []
 
@@ -28,15 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         defaults.register(defaults: [Keys.enabled: true, Keys.thumbnails: true])
         switcher.showThumbnails = defaults.bool(forKey: Keys.thumbnails)
 
-        monitor.onStart = { [unowned self] reverse in
-            // The trial can run out while the app is running.
-            guard licensing.isUsable else {
-                monitor.endSession()
-                applyEnabled()
-                return showLicense()
-            }
-            switcher.start(reverse: reverse)
-        }
+        monitor.onStart = { [unowned self] in switcher.start(reverse: $0) }
         monitor.onStep = { [unowned self] in switcher.step(reverse: $0) }
         monitor.onCommit = { [unowned self] in switcher.commit() }
         monitor.onCancel = { [unowned self] in switcher.cancel() }
@@ -49,12 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CmdTabWatchdog.launch()
         Benchmark.install(switcher: switcher)
         applyEnabled()
-        if !licensing.isUsable {
-            showLicense()
-        } else if needsSetup {
-            showSetup()
-        }
-        licensing.recheckIfDue { [weak self] in self?.applyEnabled() }
+        if needsSetup { showSetup() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -73,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         permissionTimer?.invalidate()
         permissionTimer = nil
 
-        if defaults.bool(forKey: Keys.enabled) && licensing.isUsable {
+        if defaults.bool(forKey: Keys.enabled) {
             if !(AXIsProcessTrusted() && monitor.setEnabled(true)) {
                 // Turn on as soon as the user grants Accessibility.
                 permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
@@ -89,12 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleEnabled() {
         defaults.set(!defaults.bool(forKey: Keys.enabled), forKey: Keys.enabled)
         applyEnabled()
-        guard defaults.bool(forKey: Keys.enabled) else { return }
-        if !licensing.isUsable {
-            showLicense()
-        } else if !AXIsProcessTrusted() {
-            showSetup()
-        }
+        if defaults.bool(forKey: Keys.enabled) && !AXIsProcessTrusted() { showSetup() }
     }
 
     @objc private func toggleThumbnails() {
@@ -134,21 +116,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setupWindow?.showWindow(nil)
     }
 
-    @objc private func showLicense() {
-        if licenseWindow == nil {
-            let controller = LicenseWindowController(licensing: licensing)
-            controller.onActivated = { [unowned self] in
-                applyEnabled()
-                if needsSetup { showSetup() }
-            }
-            controller.onClose = { [unowned self] in
-                licenseWindow = nil
-                updateMenu()
-            }
-            licenseWindow = controller
-        }
-        NSApp.activate()
-        licenseWindow?.showWindow(nil)
+    @objc private func openSupport() {
+        NSWorkspace.shared.open(Self.supportURL)
     }
 
     /// macOS only applies a new Screen Recording grant to a freshly launched process.
@@ -183,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        for item in [loginItem, licenseItem] {
+        for item in [loginItem, supportItem] {
             item.target = self
             menu.addItem(item)
         }
@@ -201,11 +170,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         enabledItem.state = defaults.bool(forKey: Keys.enabled) ? .on : .off
         thumbnailsItem.state = defaults.bool(forKey: Keys.thumbnails) ? .on : .off
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        switch licensing.state {
-        case .licensed: licenseItem.title = "License…"
-        case .trial(let daysLeft): licenseItem.title = "Free Trial: \(daysLeft) Day\(daysLeft == 1 ? "" : "s") Left – Buy…"
-        case .expired: licenseItem.title = "Trial Ended – Buy License…"
-        }
         statusItem.button?.appearsDisabled = !monitor.isEnabled
     }
 

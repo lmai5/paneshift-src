@@ -11,8 +11,7 @@ if [[ -z "${SIGN_ID:-}" ]]; then
     SIGN_ID=${SIGN_ID:--}
 fi
 
-# OWNER_BUILD skips the trial/license for the owner's own copy. Scripts/release.sh never sets it.
-swift build -c release -Xswiftc -DOWNER_BUILD
+swift build -c release
 [[ -f Resources/AppIcon.icns ]] || swift Scripts/make-icon.swift
 
 APP=build/Paneshift.app

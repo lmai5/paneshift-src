@@ -18,7 +18,6 @@ fi
 
 tccutil reset Accessibility "$BUNDLE_ID"
 tccutil reset ScreenCapture "$BUNDLE_ID"
-# Settings include the trial start date and license key, so this also restarts the trial.
 defaults delete "$BUNDLE_ID" 2>/dev/null && echo "Deleted settings"
 rm -rf "$HOME/Library/Caches/$BUNDLE_ID" "$HOME/Library/Saved Application State/$BUNDLE_ID.savedState"
 

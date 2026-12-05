@@ -12,19 +12,18 @@ Menu-bar icon:
 - **Windows-style Cmd+Tab**: turn off to get the native macOS switcher back instantly.
 - **Show Window Previews**: needs Screen Recording; turn off to show app icons only.
 - **Launch at Login**
-- **License…**: trial status, buy, or enter a license key.
+- **Support Paneshift…**: opens the website's donation section.
 
-Quitting the app always restores the native Cmd+Tab.
+Quitting the app always restores the native Cmd+Tab, and so does a crash or Force Quit: a watchdog copy
+of the executable (`--cmdtab-watchdog <pid>`) waits for the app to exit and re-enables it.
 
-## Licensing
-14-day free trial, then a one-time license (sold through Lemon Squeezy). When the trial ends, Cmd+Tab
-goes back to the macOS default until a key is entered. Keys are checked online once when entered and
-re-checked about weekly; being offline never locks a paying user out. See `RELEASING.md`.
+## Free, with donations
+Paneshift is free. Donations go through Ko-fi; the link lives only on the website (`KOFI_URL` in
+`public/docs/index.html`), so it can change without an app update. See `RELEASING.md`.
 
 ## Privacy
 Window previews are captured only while the switcher is open, kept in memory, and never saved or sent
-anywhere. The only network requests are to Lemon Squeezy's license API, when a key is entered and for
-the weekly re-check.
+anywhere. The app makes no network requests.
 
 ## Build
 ```bash

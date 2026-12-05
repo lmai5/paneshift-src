@@ -7,22 +7,20 @@
 | Source code (private) | this folder |
 | Website | `public/docs/` → <https://lmai5.github.io/paneshift/> (GitHub Pages) |
 | Downloads | <https://github.com/lmai5/paneshift/releases> (`public/` is that repo's checkout) |
-| Payments, license keys | Lemon Squeezy |
+| Donations | Ko-fi |
 
-The app's **Buy** button opens the website's `#buy` section, so the checkout link can change without an app update.
+Paneshift is free. The app's **Support Paneshift…** menu item opens the website's `#support` section,
+so the donation link can change without an app update.
 
-## One-time setup (owner)
+## One-time setup (owner): donations
 
-1. **Lemon Squeezy store and product**
-   - Create a store at <https://lemonsqueezy.com> and complete identity and payout setup.
-   - Add a product "Paneshift", price **$1.99**, one-time payment, with **License keys** on
-     (activation limit e.g. 3 Macs, no expiry). Attach `Paneshift.zip` as the product file.
-2. **Open sales**: paste the checkout link into `CHECKOUT_URL` in `public/docs/index.html`, then
-   commit and push `public/`.
-3. **Optional, next release**: set `productID` in `Sources/Paneshift/Licensing.swift` so keys for other
-   products are refused.
+1. Create a Ko-fi page at <https://ko-fi.com> and connect PayPal and/or Stripe for payouts.
+2. Paste the page link (e.g. `https://ko-fi.com/yourname`) into `KOFI_URL` in `public/docs/index.html`.
+   Until it's set, the support section and its button stay hidden.
+3. Put the same username in `public/.github/FUNDING.yml` (`ko_fi: yourname`) for GitHub's Sponsor button.
+4. Commit and push `public/`.
 
-Fees: Lemon Squeezy keeps 5% + $0.50 per sale, so a $1.99 sale nets about $1.39.
+Fees: Ko-fi takes 0% on one-off donations; PayPal/Stripe processing fees still apply.
 
 ## Each release
 
@@ -35,7 +33,6 @@ Fees: Lemon Squeezy keeps 5% + $0.50 per sale, so a $1.99 sale nets about $1.39.
    cd public && gh release create vX.Y ../build/release/Paneshift.zip ../build/release/Paneshift-X.Y.zip \
        --title "Paneshift X.Y" --notes "…"
    ```
-4. Replace the product file in Lemon Squeezy with the new zip.
 
 ## Notes
 
