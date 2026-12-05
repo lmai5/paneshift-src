@@ -36,6 +36,12 @@ Fees: Ko-fi takes 0% on one-off donations; PayPal/Stripe processing fees still a
 
 ## Notes
 
+- If `release.sh` fails with "PLA Update available", "No signing certificate Developer ID Application"
+  or "403 … required agreement is missing", Apple has new terms: the account holder accepts them at
+  <https://appstoreconnect.apple.com/business> (Agreements must all say Active), then rerun.
+- Notarization uploads to Apple; a sandboxed shell fails here with "NWPOSIXError error 1". Run it with
+  network access.
+
 - Dev builds (`./build.sh`, Apple Development certificate) and release builds (Developer ID) have
   different signatures, so macOS keeps separate Accessibility / Screen Recording grants for each.
   Use `Scripts/uninstall.sh` to reset before testing the release build's first-run flow.
